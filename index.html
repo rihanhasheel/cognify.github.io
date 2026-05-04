@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cognify — Focus. Track. Conquer.</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0c0f; --surface: #131318; --surface2: #1a1a22; --border: #2a2a38;
+    --accent: #7c6af7; --accent2: #f7a26a; --accent3: #6af7c4; --danger: #f76a6a;
+    --text: #e8e8f0; --muted: #6b6b82;
+    --font-head: 'Syne', sans-serif; --font-mono: 'Space Mono', monospace;
+  }
+  body.light {
+    --bg: #f5f0e8; --surface: #faf7f2; --surface2: #ede8de; --border: #d6cfc2;
+    --accent: #5c4a2a; --accent2: #a0522d; --accent3: #3d6b4f; --danger: #b03030;
+    --text: #1c1710; --muted: #8c7e6a;
+  }
+  body.light .blob { opacity: 0; }
+  body.light .sidebar { background: #ede8de; border-right-color: #d6cfc2; }
+  body.light .logo { color: var(--accent); }
+  body.light .timer-display { color: var(--accent); text-shadow: none; }
+  body.light .nav-item.active { color:var(--accent); background:rgba(92,74,42,0.1); border-color:rgba(92,74,42,0.25); }
+  body.light .tab.active { color:var(--accent); background:rgba(92,74,42,0.08); border-color:rgba(92,74,42,0.2); }
+  body.light .btn-primary { background: var(--accent); }
+  body.light .btn-primary:hover { background: #7a6238; box-shadow: 0 4px 20px rgba(92,74,42,0.25); }
+  body.light .task-check.checked { background:var(--accent); border-color:var(--accent); }
+  body.light .note-list-item.active { background:rgba(92,74,42,0.08); border-color:rgba(92,74,42,0.25); }
+  body.light .theme-toggle { background: rgba(92,74,42,0.15); }
+  body.light .theme-toggle::after { transform: translateX(16px); background: var(--accent); }
+  body.light .timer-mode-tab.active { color:var(--accent); background:rgba(92,74,42,0.1); border-color:rgba(92,74,42,0.2); }
+  body.light .auth-card { background: #faf7f2; border-color: #d6cfc2; }
+  .guest-btn { width:100%; padding:11px; border-radius:9px; border:1px solid rgba(124,106,247,0.3); background:rgba(124,106,247,0.07); color:var(--accent); font-family:var(--font-head); font-size:13px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:0; }
+  .guest-btn:hover { background:rgba(124,106,247,0.15); transform:translateY(-1px); }
+  .auth-domain-warn { font-size:11px; color:var(--accent2); font-family:var(--font-mono); margin-top:10px; padding:8px 12px; background:rgba(247,162,106,0.1); border:1px solid rgba(247,162,106,0.2); border-radius:7px; display:none; line-height:1.5; }
+  .guest-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; background:rgba(106,247,196,0.12); border:1px solid rgba(106,247,196,0.25); border-radius:20px; font-size:10px; color:var(--accent3); font-family:var(--font-mono); margin-left:8px; }
+
+  body { background:var(--bg); color:var(--text); font-family:var(--font-head); min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; opacity:0.4;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"); }
+  .blob { position:fixed; border-radius:50%; filter:blur(120px); pointer-events:none; z-index:0; opacity:0.07; }
+  .blob1 { width:500px; height:500px; background:var(--accent); top:-100px; left:-100px; }
+  .blob2 { width:400px; height:400px; background:var(--accent2); bottom:-80px; right:-80px; }
+
+  /* LOADING */
+  #loadingScreen { position:fixed; inset:0; z-index:600; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+  .loading-logo { font-family:var(--font-mono); font-size:28px; font-weight:800; color:var(--accent); letter-spacing:0.05em; }
+  .loading-logo span { color:var(--text); }
+  .loading-sub { font-size:11px; color:var(--muted); font-family:var(--font-mono); letter-spacing:0.15em; margin-top:-6px; }
+  .loading-dots { display:flex; gap:6px; margin-top:4px; }
+  .loading-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); opacity:0.3; animation:pulse 1.2s ease-in-out infinite; }
+  .loading-dot:nth-child(2){animation-delay:0.2s} .loading-dot:nth-child(3){animation-delay:0.4s}
+  @keyframes pulse{0%,100%{opacity:0.2;transform:scale(0.8)}50%{opacity:1;transform:scale(1)}}
+  @keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* AUTH */
+  #authScreen { position:fixed; inset:0; z-index:500; background:var(--bg); display:flex; align-items:center; justify-content:center; }
+  .auth-card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:40px 36px; width:380px; max-width:92vw; position:relative; z-index:1; }
+  .auth-logo { font-family:var(--font-mono); font-size:26px; font-weight:800; color:var(--accent); margin-bottom:2px; letter-spacing:0.04em; }
+  .auth-tagline { font-size:11px; color:var(--muted); font-family:var(--font-mono); margin-bottom:28px; letter-spacing:0.1em; }
+  .auth-tabs { display:flex; gap:4px; margin-bottom:22px; }
+  .auth-tab { flex:1; text-align:center; padding:9px; border-radius:7px; cursor:pointer; font-size:13px; font-weight:700; color:var(--muted); border:1px solid transparent; transition:all 0.15s; }
+  .auth-tab.active { color:var(--accent); background:rgba(124,106,247,0.1); border-color:rgba(124,106,247,0.2); }
+  .auth-field { margin-bottom:14px; }
+  .auth-label { font-size:10px; font-family:var(--font-mono); color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; display:block; margin-bottom:6px; }
+  .auth-input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:11px 14px; color:var(--text); font-family:var(--font-head); font-size:14px; transition:border-color 0.15s; }
+  .auth-input:focus { outline:none; border-color:var(--accent); }
+  .auth-btn { width:100%; padding:13px; border-radius:9px; border:none; background:var(--accent); color:#fff; font-family:var(--font-head); font-size:14px; font-weight:800; cursor:pointer; transition:all 0.15s; margin-top:4px; }
+  .auth-btn:hover { background:#9180f9; transform:translateY(-1px); box-shadow:0 4px 20px rgba(124,106,247,0.3); }
+  .auth-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+  .auth-divider { display:flex; align-items:center; gap:10px; margin:16px 0; color:var(--muted); font-size:11px; font-family:var(--font-mono); }
+  .auth-divider::before,.auth-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .google-btn { width:100%; padding:11px; border-radius:9px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-family:var(--font-head); font-size:13px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .google-btn:hover { border-color:var(--muted); transform:translateY(-1px); }
+  .auth-error { font-size:12px; color:var(--danger); font-family:var(--font-mono); margin-top:10px; min-height:16px; text-align:center; }
+
+  /* SYNC BADGE */
+  #syncBadge { position:fixed; bottom:16px; right:16px; z-index:200; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:6px 14px; font-size:11px; font-family:var(--font-mono); color:var(--muted); display:flex; align-items:center; gap:6px; opacity:0; transition:opacity 0.3s; pointer-events:none; }
+  #syncBadge.show { opacity:1; }
+  .sync-dot { width:6px; height:6px; border-radius:50%; background:var(--accent3); }
+  .sync-dot.saving { background:var(--accent2); animation:pulse 0.8s infinite; }
+
+  /* USER PILL */
+  .user-pill { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; }
+  .user-avatar { width:28px; height:28px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:#fff; flex-shrink:0; }
+  .user-name { font-size:12px; font-weight:700; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .user-email { font-size:10px; color:var(--muted); font-family:var(--font-mono); }
+  .signout-btn { font-size:11px; color:var(--muted); cursor:pointer; padding:3px 6px; border-radius:4px; border:1px solid var(--border); background:transparent; transition:all 0.15s; white-space:nowrap; }
+  .signout-btn:hover { color:var(--danger); border-color:var(--danger); }
+
+  /* LAYOUT */
+  .app { position:relative; z-index:1; display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+  .sidebar { background:var(--surface); border-right:1px solid var(--border); padding:28px 20px; display:flex; flex-direction:column; gap:20px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .logo { font-size:20px; font-weight:800; letter-spacing:0.06em; color:var(--accent); font-family:var(--font-mono); }
+  .logo-sub { font-size:9px; color:var(--muted); font-family:var(--font-mono); letter-spacing:0.18em; text-transform:uppercase; margin-top:-4px; padding-left:1px; }
+  .nav { display:flex; flex-direction:column; gap:4px; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:8px; cursor:pointer; font-size:14px; font-weight:600; color:var(--muted); transition:all 0.15s; border:1px solid transparent; }
+  .nav-item:hover { color:var(--text); background:var(--surface2); }
+  .nav-item.active { color:var(--accent); background:rgba(124,106,247,0.1); border-color:rgba(124,106,247,0.2); }
+  .nav-icon { font-size:16px; width:20px; text-align:center; }
+  .sidebar-section-label { font-size:10px; letter-spacing:0.15em; color:var(--muted); font-family:var(--font-mono); padding:0 14px; text-transform:uppercase; }
+  .subject-chip { display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:6px; cursor:pointer; font-size:13px; color:var(--muted); transition:all 0.15s; }
+  .subject-chip:hover { color:var(--text); }
+  .subject-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .sidebar-footer { margin-top:auto; display:flex; flex-direction:column; gap:8px; }
+  .clock { font-family:var(--font-mono); font-size:22px; color:var(--text); text-align:center; letter-spacing:0.05em; }
+  .clock-date { font-size:11px; color:var(--muted); text-align:center; margin-top:4px; font-family:var(--font-mono); }
+  .theme-toggle { width:36px; height:20px; background:var(--border); border-radius:20px; position:relative; cursor:pointer; border:none; transition:background 0.3s; flex-shrink:0; }
+  .theme-toggle::after { content:''; position:absolute; width:14px; height:14px; border-radius:50%; background:var(--muted); top:3px; left:3px; transition:transform 0.3s,background 0.3s; }
+  .theme-toggle-row { display:flex; align-items:center; gap:8px; padding:0 14px; }
+  .theme-toggle-label { font-size:11px; color:var(--muted); font-family:var(--font-mono); letter-spacing:0.08em; }
+
+  /* MAIN */
+  .main { padding:36px 40px; display:flex; flex-direction:column; gap:32px; }
+  .page-header { display:flex; align-items:flex-start; justify-content:space-between; }
+  .page-title { font-size:30px; font-weight:800; letter-spacing:-0.02em; }
+  .page-subtitle { font-size:13px; color:var(--muted); margin-top:4px; font-family:var(--font-mono); }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:10px 18px; border-radius:8px; border:none; cursor:pointer; font-family:var(--font-head); font-size:13px; font-weight:700; transition:all 0.15s; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#9180f9; transform:translateY(-1px); box-shadow:0 4px 20px rgba(124,106,247,0.3); }
+  .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-ghost:hover { color:var(--text); border-color:var(--muted); }
+  .btn-danger { background:rgba(247,106,106,0.1); color:var(--danger); border:1px solid rgba(247,106,106,0.2); padding:5px 10px; font-size:11px; }
+  .btn-danger:hover { background:rgba(247,106,106,0.2); }
+  .btn-edit-icon { background:transparent; border:none; cursor:pointer; font-size:13px; padding:3px 5px; border-radius:4px; opacity:0.5; transition:opacity 0.15s; line-height:1; }
+  .btn-edit-icon:hover { opacity:1; background:var(--surface2); }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; position:relative; overflow:hidden; transition:border-color 0.2s; }
+  .stat-card:hover { border-color:var(--accent); }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--card-color,var(--accent)); }
+  .stat-label { font-size:11px; color:var(--muted); font-family:var(--font-mono); letter-spacing:0.1em; text-transform:uppercase; }
+  .stat-value { font-size:32px; font-weight:800; margin-top:6px; letter-spacing:-0.03em; }
+  .stat-sub { font-size:11px; color:var(--muted); margin-top:2px; font-family:var(--font-mono); }
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .section-title { font-size:14px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); font-family:var(--font-mono); display:flex; align-items:center; gap:8px; }
+  .section-title::before { content:'//'; color:var(--accent); }
+
+  /* TASKS */
+  .task-list { display:flex; flex-direction:column; gap:8px; }
+  .task-item { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; display:flex; align-items:center; gap:12px; transition:all 0.15s; animation:slideIn 0.3s ease; }
+  .task-item:hover { border-color:var(--accent); transform:translateX(2px); }
+  .task-item.done { opacity:0.4; }
+  .task-item.done .task-name { text-decoration:line-through; }
+  .task-check { width:18px; height:18px; border-radius:4px; border:2px solid var(--border); cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+  .task-check:hover { border-color:var(--accent); }
+  .task-check.checked { background:var(--accent); border-color:var(--accent); }
+  .task-check.checked::after { content:'✓'; color:#fff; font-size:11px; font-weight:700; }
+  .task-name { flex:1; font-size:14px; font-weight:600; }
+  .task-meta { display:flex; align-items:center; gap:8px; }
+  .task-subject { font-size:10px; padding:3px 8px; border-radius:4px; font-family:var(--font-mono); font-weight:700; letter-spacing:0.05em; }
+  .task-due { font-size:11px; color:var(--muted); font-family:var(--font-mono); }
+  .task-due.urgent { color:var(--danger); }
+  .priority { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .p-high { background:var(--danger); box-shadow:0 0 6px var(--danger); }
+  .p-med { background:var(--accent2); }
+  .p-low { background:var(--accent3); }
+
+  /* EXAMS */
+  .exam-item { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; transition:all 0.15s; animation:slideIn 0.3s ease; margin-bottom:10px; }
+  .exam-item:hover { border-color:var(--accent2); }
+  .exam-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .exam-name { font-size:14px; font-weight:700; }
+  .exam-countdown { font-family:var(--font-mono); font-size:11px; padding:4px 10px; border-radius:20px; font-weight:700; }
+  .exam-subject-tag { font-size:11px; color:var(--muted); margin-top:4px; font-family:var(--font-mono); }
+  .exam-date { font-size:12px; color:var(--muted); margin-top:8px; }
+  .days-bar { height:3px; border-radius:2px; background:var(--border); margin-top:10px; overflow:hidden; }
+  .days-fill { height:100%; border-radius:2px; transition:width 0.5s ease; }
+
+  /* TIMER */
+  .timer-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; }
+  .timer-display { font-family:var(--font-mono); font-size:52px; font-weight:700; letter-spacing:0.05em; color:var(--accent); text-shadow:0 0 30px rgba(124,106,247,0.4); line-height:1; margin:12px 0; text-align:center; }
+  .timer-label { font-size:11px; color:var(--muted); font-family:var(--font-mono); letter-spacing:0.1em; text-transform:uppercase; text-align:center; }
+  .timer-controls { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:16px; }
+  .timer-btn { width:40px; height:40px; border-radius:50%; border:1px solid var(--border); background:var(--surface2); color:var(--text); cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.15s; font-family:var(--font-mono); }
+  .timer-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .timer-btn.big { width:52px; height:52px; font-size:20px; background:var(--accent); border-color:var(--accent); color:#fff; }
+  .timer-btn.big:hover { background:#9180f9; }
+  .timer-subject-select { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:8px; font-family:var(--font-head); font-size:13px; margin-top:12px; cursor:pointer; }
+  .timer-subject-select:focus { outline:none; border-color:var(--accent); }
+  .timer-mode-tab { flex:1; text-align:center; padding:7px 6px; border-radius:6px; cursor:pointer; font-size:11px; font-weight:700; color:var(--muted); border:1px solid transparent; transition:all 0.15s; font-family:var(--font-mono); white-space:nowrap; }
+  .timer-mode-tab:hover { color:var(--text); }
+  .timer-mode-tab.active { color:var(--accent); background:rgba(124,106,247,0.1); border-color:rgba(124,106,247,0.2); }
+
+  /* SESSIONS */
+  .session-item { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; animation:slideIn 0.3s ease; }
+  .session-item:last-child { border-bottom:none; }
+  .session-info { display:flex; align-items:center; gap:10px; }
+  .session-subject-dot { width:8px; height:8px; border-radius:50%; }
+  .session-subj { font-weight:600; }
+  .session-time { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .session-dur { font-family:var(--font-mono); font-size:12px; color:var(--accent3); font-weight:700; }
+  .progress-item { margin-bottom:14px; }
+  .progress-header { display:flex; justify-content:space-between; margin-bottom:6px; font-size:13px; font-weight:600; }
+  .progress-pct { font-family:var(--font-mono); font-size:12px; color:var(--muted); }
+  .progress-bar { height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:3px; transition:width 0.6s ease; }
+
+  /* TABS */
+  .tabs { display:flex; gap:4px; margin-bottom:20px; }
+  .tab { padding:8px 16px; border-radius:6px; cursor:pointer; font-size:13px; font-weight:700; color:var(--muted); transition:all 0.15s; border:1px solid transparent; }
+  .tab:hover { color:var(--text); }
+  .tab.active { color:var(--accent); background:rgba(124,106,247,0.1); border-color:rgba(124,106,247,0.2); }
+  .tab-content { display:none; }
+  .tab-content.active { display:flex; flex-direction:column; gap:32px; }
+
+  /* SUBJECTS */
+  .subjects-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .subject-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; cursor:pointer; transition:all 0.15s; position:relative; overflow:hidden; animation:slideIn 0.3s ease; }
+  .subject-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--card-color,var(--accent)); }
+  .subject-card:hover { border-color:var(--muted); transform:translateY(-2px); }
+  .subject-card-icon { font-size:24px; margin-bottom:10px; }
+  .subject-card-name { font-size:14px; font-weight:700; }
+  .subject-card-tasks { font-size:11px; color:var(--muted); font-family:var(--font-mono); margin-top:4px; }
+  .subject-card-delete { position:absolute; top:10px; right:10px; opacity:0; transition:opacity 0.15s; }
+  .subject-card:hover .subject-card-delete { opacity:1; }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); z-index:1000; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.2s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; width:420px; max-width:90vw; transform:translateY(20px); transition:transform 0.2s; }
+  .modal-overlay.open .modal { transform:translateY(0); }
+  .modal-title { font-size:18px; font-weight:800; margin-bottom:20px; }
+  .form-group { margin-bottom:14px; }
+  .form-label { font-size:11px; font-family:var(--font-mono); color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:6px; display:block; }
+  .form-input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; color:var(--text); font-family:var(--font-head); font-size:14px; transition:border-color 0.15s; }
+  .form-input:focus { outline:none; border-color:var(--accent); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; }
+  .empty-state { text-align:center; padding:40px; color:var(--muted); font-family:var(--font-mono); font-size:13px; }
+  .empty-state-icon { font-size:32px; margin-bottom:10px; opacity:0.4; }
+
+  /* NOTES */
+  .notes-layout { display:grid; grid-template-columns:260px 1fr; gap:20px; height:calc(100vh - 160px); min-height:500px; }
+  .notes-sidebar { background:var(--surface); border:1px solid var(--border); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; }
+  .notes-sidebar-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .notes-sidebar-title { font-size:11px; font-family:var(--font-mono); color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; }
+  .notes-list { flex:1; overflow-y:auto; padding:8px; }
+  .note-list-item { padding:10px 12px; border-radius:8px; cursor:pointer; transition:all 0.15s; border:1px solid transparent; margin-bottom:4px; }
+  .note-list-item:hover { background:var(--surface2); }
+  .note-list-item.active { background:rgba(124,106,247,0.1); border-color:rgba(124,106,247,0.25); }
+  .note-list-title { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .note-list-meta { font-size:10px; color:var(--muted); font-family:var(--font-mono); margin-top:3px; display:flex; align-items:center; gap:6px; }
+  .note-list-tag { font-size:9px; padding:1px 6px; border-radius:3px; font-weight:700; letter-spacing:0.05em; }
+  .note-list-preview { font-size:11px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .notes-editor-area { background:var(--surface); border:1px solid var(--border); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; }
+  .notes-toolbar { padding:12px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .note-title-input { flex:1; background:transparent; border:none; color:var(--text); font-family:var(--font-head); font-size:18px; font-weight:800; min-width:0; }
+  .note-title-input:focus { outline:none; }
+  .note-title-input::placeholder { color:var(--muted); }
+  .note-tag-select { background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:var(--font-mono); font-size:11px; padding:5px 10px; cursor:pointer; }
+  .note-tag-select:focus { outline:none; border-color:var(--accent); }
+  .note-body-input { flex:1; background:transparent; border:none; color:var(--text); font-family:var(--font-mono); font-size:14px; line-height:1.8; padding:20px 24px; resize:none; overflow-y:auto; }
+  .note-body-input:focus { outline:none; }
+  .note-body-input::placeholder { color:var(--muted); opacity:0.5; }
+  .notes-footer { padding:10px 18px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .notes-wordcount { font-size:11px; color:var(--muted); font-family:var(--font-mono); }
+  .no-note-selected { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:var(--muted); font-family:var(--font-mono); font-size:13px; }
+
+  ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+  select option { background:var(--surface2); }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loadingScreen">
+  <div class="loading-logo">Cognify</div>
+  <div class="loading-sub">focus. track. conquer.</div>
+  <div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>
+</div>
+
+<!-- Auth -->
+<div id="authScreen" style="display:none;">
+  <div class="blob blob1"></div><div class="blob blob2"></div>
+  <div class="auth-card">
+    <div class="auth-logo">Cognify</div>
+    <div class="auth-tagline">// focus. track. conquer.</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="authTabLogin" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab" id="authTabRegister" onclick="switchAuthTab('register')">Create Account</div>
+    </div>
+    <div id="authFormLogin">
+      <div class="auth-field"><label class="auth-label">Email</label><input class="auth-input" id="loginEmail" type="email" placeholder="you@example.com" /></div>
+      <div class="auth-field"><label class="auth-label">Password</label><input class="auth-input" id="loginPassword" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')handleLogin()" /></div>
+      <button class="auth-btn" id="loginBtn" onclick="handleLogin()">Sign In →</button>
+      <div class="auth-divider">or</div>
+      <button class="google-btn" onclick="handleGoogleLogin()"><svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+      <div class="auth-divider">or</div>
+      <button class="guest-btn" onclick="handleGuestLogin()">👤 Continue as Guest <span style="font-size:9px;opacity:0.6;">(saved locally)</span></button>
+    </div>
+    <div id="authFormRegister" style="display:none;">
+      <div class="auth-field"><label class="auth-label">Display Name</label><input class="auth-input" id="regName" type="text" placeholder="Your name" /></div>
+      <div class="auth-field"><label class="auth-label">Email</label><input class="auth-input" id="regEmail" type="email" placeholder="you@example.com" /></div>
+      <div class="auth-field"><label class="auth-label">Password</label><input class="auth-input" id="regPassword" type="password" placeholder="min. 6 characters" onkeydown="if(event.key==='Enter')handleRegister()" /></div>
+      <button class="auth-btn" id="registerBtn" onclick="handleRegister()">Create Account →</button>
+      <div class="auth-divider">or</div>
+      <button class="google-btn" onclick="handleGoogleLogin()"><svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+      <div class="auth-divider">or</div>
+      <button class="guest-btn" onclick="handleGuestLogin()">👤 Continue as Guest <span style="font-size:9px;opacity:0.6;">(saved locally)</span></button>
+    </div>
+    <div class="auth-error" id="authError"></div>
+    <div class="auth-domain-warn" id="domainWarn">⚠️ Domain not authorized in Firebase. Go to Firebase Console → Authentication → Authorized Domains and add <strong id="currentDomain"></strong>. Or use Guest mode above.</div>
+  </div>
+</div>
+
+<!-- Sync badge -->
+<div id="syncBadge"><div class="sync-dot" id="syncDot"></div><span id="syncText">saved</span></div>
+
+<!-- Modals -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="modal-title" id="taskModalTitle">+ New Task</div>
+    <input type="hidden" id="taskEditId" value="" />
+    <div class="form-group"><label class="form-label">Task Name</label><input class="form-input" id="taskName" placeholder="What needs to be done?" /></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Subject</label><select class="form-input" id="taskSubject"></select></div>
+      <div class="form-group"><label class="form-label">Due Date</label><input class="form-input" type="date" id="taskDue" /></div>
+    </div>
+    <div class="form-group"><label class="form-label">Priority</label><select class="form-input" id="taskPriority"><option value="high">🔴 High</option><option value="med" selected>🟡 Medium</option><option value="low">🟢 Low</option></select></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('taskModal')">Cancel</button><button class="btn btn-primary" id="taskModalBtn" onclick="saveTask()">Add Task</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="examModal">
+  <div class="modal">
+    <div class="modal-title" id="examModalTitle">+ New Exam / Deadline</div>
+    <input type="hidden" id="examEditId" value="" />
+    <div class="form-group"><label class="form-label">Exam / Event Name</label><input class="form-input" id="examName" placeholder="e.g. Midterm Exam" /></div>
+    <div class="form-group"><label class="form-label">Subject</label><select class="form-input" id="examSubject"></select></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Start Date</label><input class="form-input" type="date" id="examStartDate" /></div>
+      <div class="form-group"><label class="form-label">End Date / Deadline</label><input class="form-input" type="date" id="examEndDate" /></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('examModal')">Cancel</button><button class="btn btn-primary" id="examModalBtn" onclick="saveExam()">Add Exam</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="subjectModal">
+  <div class="modal">
+    <div class="modal-title">+ New Subject</div>
+    <div class="form-group"><label class="form-label">Subject Name</label><input class="form-input" id="subjectName" placeholder="e.g. Calculus" /></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Color</label><select class="form-input" id="subjectColor"><option value="#7c6af7">Purple</option><option value="#f7a26a">Orange</option><option value="#6af7c4">Teal</option><option value="#f76a6a">Red</option><option value="#6ab4f7">Blue</option><option value="#f7e26a">Yellow</option></select></div>
+      <div class="form-group"><label class="form-label">Icon</label><select class="form-input" id="subjectIcon"><option>📐</option><option>📚</option><option>🔬</option><option>💻</option><option>🌍</option><option>🎨</option><option>⚗️</option><option>📖</option><option>🧮</option><option>🎵</option><option>🏃</option><option>🧠</option></select></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('subjectModal')">Cancel</button><button class="btn btn-primary" onclick="addSubject()">Add Subject</button></div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="app" id="mainApp" style="display:none;">
+  <div class="blob blob1"></div><div class="blob blob2"></div>
+  <aside class="sidebar">
+    <div>
+      <div class="logo">Cognify</div>
+      <div class="logo-sub">focus. track. conquer.</div>
+    </div>
+    <div id="userPill"></div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="switchTab('dashboard')"><span class="nav-icon">⚡</span> Dashboard</div>
+      <div class="nav-item" onclick="switchTab('tasks')"><span class="nav-icon">✦</span> Tasks</div>
+      <div class="nav-item" onclick="switchTab('exams')"><span class="nav-icon">📅</span> Exams</div>
+      <div class="nav-item" onclick="switchTab('subjects')"><span class="nav-icon">📚</span> Subjects</div>
+      <div class="nav-item" onclick="switchTab('sessions')"><span class="nav-icon">⏱</span> Sessions</div>
+      <div class="nav-item" onclick="switchTab('notes')"><span class="nav-icon">🧠</span> Brain Dump</div>
+    </nav>
+    <div><div class="sidebar-section-label" style="margin-bottom:8px;">Subjects</div><div id="sidebarSubjects"></div></div>
+    <div class="sidebar-footer">
+      <div class="theme-toggle-row"><span class="theme-toggle-label" id="themeLabel">🌙 DARK</span><button class="theme-toggle" onclick="toggleTheme()"></button></div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="clock-date" id="clockDate">---</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- Dashboard -->
+    <div class="tab-content active" id="tab-dashboard">
+      <div class="page-header">
+        <div><div class="page-title">Good focus. 🎯</div><div class="page-subtitle" id="dashGreeting">// loading...</div></div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-ghost" onclick="openModal('examModal')">+ Exam</button><button class="btn btn-primary" onclick="openModal('taskModal')">+ Task</button></div>
+      </div>
+      <div class="stats-row" id="statsRow"></div>
+      <div class="two-col">
+        <div><div class="section-header"><div class="section-title">Upcoming Tasks</div><button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;" onclick="switchTab('tasks')">View all →</button></div><div class="task-list" id="dashTasks"></div></div>
+        <div><div class="section-header"><div class="section-title">Exams & Deadlines</div><button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;" onclick="switchTab('exams')">View all →</button></div><div id="dashExams"></div></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <div class="section-header"><div class="section-title">Study Timer</div></div>
+          <div class="timer-card">
+            <div style="display:flex;gap:4px;margin-bottom:14px;">
+              <div class="timer-mode-tab active" id="modeTabTimer" onclick="switchTimerMode('timer')">⏳ Countdown</div>
+              <div class="timer-mode-tab" id="modeTabStopwatch" onclick="switchTimerMode('stopwatch')">⏱ Stopwatch</div>
+              <div class="timer-mode-tab" id="modeTabCustom" onclick="switchTimerMode('custom')">✎ Log Custom</div>
+            </div>
+            <div id="panelTimer">
+              <div class="timer-label">FOCUS SESSION</div>
+              <div class="timer-display" id="timerDisplay">25:00</div>
+              <select class="timer-subject-select" id="timerSubjectSelect"><option value="">— Select Subject —</option></select>
+              <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+                <button class="timer-btn" onclick="setTimer(25)">25m</button><button class="timer-btn" onclick="setTimer(45)">45m</button>
+                <button class="timer-btn" onclick="setTimer(60)">60m</button><button class="timer-btn" onclick="setTimer(90)">90m</button>
+              </div>
+              <div class="timer-controls">
+                <button class="timer-btn" onclick="resetTimer()">↺</button>
+                <button class="timer-btn big" id="timerPlayBtn" onclick="toggleTimer()">▶</button>
+                <button class="timer-btn" onclick="logCountdownSession()" title="Log elapsed">✓</button>
+              </div>
+              <div style="font-size:10px;color:var(--muted);font-family:var(--font-mono);text-align:center;margin-top:8px;" id="timerElapsedLabel"></div>
+            </div>
+            <div id="panelStopwatch" style="display:none;">
+              <div class="timer-label">STOPWATCH</div>
+              <div class="timer-display" id="swDisplay" style="color:var(--accent3);">00:00:00</div>
+              <select class="timer-subject-select" id="swSubjectSelect"><option value="">— Select Subject —</option></select>
+              <div class="timer-controls">
+                <button class="timer-btn" onclick="resetStopwatch()">↺</button>
+                <button class="timer-btn big" id="swPlayBtn" onclick="toggleStopwatch()" style="background:var(--accent3);border-color:var(--accent3);">▶</button>
+                <button class="timer-btn" onclick="logStopwatchSession()" style="color:var(--accent3);">✓</button>
+              </div>
+              <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono);text-align:center;margin-top:10px;" id="swLoggedLabel"></div>
+            </div>
+            <div id="panelCustom" style="display:none;">
+              <div class="timer-label">LOG CUSTOM SESSION</div>
+              <div style="margin-top:14px;display:flex;flex-direction:column;gap:10px;">
+                <select class="timer-subject-select" id="customSubjectSelect"><option value="">— Select Subject —</option></select>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <div style="flex:1;"><div style="font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-bottom:4px;">HOURS</div><input type="number" class="timer-subject-select" id="customHours" min="0" max="23" value="0" style="width:100%;text-align:center;font-size:18px;font-family:var(--font-mono);font-weight:700;" /></div>
+                  <div style="font-size:22px;color:var(--muted);padding-top:16px;">:</div>
+                  <div style="flex:1;"><div style="font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-bottom:4px;">MINUTES</div><input type="number" class="timer-subject-select" id="customMins" min="0" max="59" value="30" style="width:100%;text-align:center;font-size:18px;font-family:var(--font-mono);font-weight:700;" /></div>
+                </div>
+                <button class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="logCustomSession()">+ Add to Study Log</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div><div class="section-header"><div class="section-title">Subject Progress</div></div><div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;" id="subjectProgress"></div></div>
+      </div>
+    </div>
+
+    <!-- Tasks -->
+    <div class="tab-content" id="tab-tasks">
+      <div class="page-header"><div><div class="page-title">Tasks</div><div class="page-subtitle">// all assignments & to-dos</div></div><button class="btn btn-primary" onclick="openModal('taskModal')">+ New Task</button></div>
+      <div><div class="tabs" id="taskTabs"><div class="tab active" onclick="filterTasks('all',this)">All</div><div class="tab" onclick="filterTasks('pending',this)">Pending</div><div class="tab" onclick="filterTasks('done',this)">Done</div></div><div class="task-list" id="allTasksList"></div></div>
+    </div>
+
+    <!-- Exams -->
+    <div class="tab-content" id="tab-exams">
+      <div class="page-header"><div><div class="page-title">Exams & Deadlines</div><div class="page-subtitle">// upcoming assessments</div></div><button class="btn btn-primary" onclick="openModal('examModal')">+ New Exam</button></div>
+      <div id="examsList"></div>
+    </div>
+
+    <!-- Subjects -->
+    <div class="tab-content" id="tab-subjects">
+      <div class="page-header"><div><div class="page-title">Subjects</div><div class="page-subtitle">// your courses</div></div><button class="btn btn-primary" onclick="openModal('subjectModal')">+ New Subject</button></div>
+      <div class="subjects-grid" id="subjectsGrid"></div>
+    </div>
+
+    <!-- Sessions -->
+    <div class="tab-content" id="tab-sessions">
+      <div class="page-header"><div><div class="page-title">Study Sessions</div><div class="page-subtitle">// time tracked</div></div></div>
+      <div class="two-col">
+        <div><div class="section-header"><div class="section-title">Session Log</div></div><div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;"><div id="sessionLog"></div></div></div>
+        <div><div class="section-header"><div class="section-title">Time by Subject</div></div><div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;" id="timeBySubject"></div></div>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="tab-content" id="tab-notes">
+      <div class="page-header"><div><div class="page-title">Brain Dump 🧠</div><div class="page-subtitle">// notes, ideas, thoughts</div></div><button class="btn btn-primary" onclick="newNote()">+ New Note</button></div>
+      <div class="notes-layout">
+        <div class="notes-sidebar">
+          <div class="notes-sidebar-header"><span class="notes-sidebar-title">All Notes</span><span id="noteCount" style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">0</span></div>
+          <div class="notes-list" id="notesList"></div>
+        </div>
+        <div class="notes-editor-area">
+          <div class="no-note-selected" id="noNoteSelected"><div style="font-size:40px;opacity:0.3;">✍️</div><div>Select a note or create a new one</div><button class="btn btn-primary" onclick="newNote()" style="margin-top:8px;">+ New Note</button></div>
+          <div id="noteEditor" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+            <div class="notes-toolbar">
+              <input class="note-title-input" id="noteTitleInput" placeholder="Untitled note..." oninput="saveCurrentNote()" />
+              <select class="note-tag-select" id="noteTagSelect" onchange="saveCurrentNote()"><option value="note">📝 Note</option><option value="braindump">🧠 Brain Dump</option><option value="journal">📔 Journal</option><option value="idea">💡 Idea</option><option value="summary">📋 Summary</option></select>
+              <select class="note-tag-select" id="noteSubjectSelect" onchange="saveCurrentNote()"><option value="">No Subject</option></select>
+              <button class="btn btn-danger" onclick="deleteCurrentNote()" style="margin-left:auto;">🗑 Delete</button>
+            </div>
+            <textarea class="note-body-input" id="noteBodyInput" placeholder="Start writing..." oninput="saveCurrentNote();updateWordCount()"></textarea>
+            <div class="notes-footer"><span class="notes-wordcount" id="wordCount">0 words</span><span style="font-size:11px;color:var(--muted);font-family:var(--font-mono);" id="noteSavedAt"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, deleteDoc, query } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const fbApp = initializeApp({ apiKey:"AIzaSyCOkhYznUAw5L32rUG-AEG1EYgkvPSX8_A", authDomain:"study-os-c5cdc.firebaseapp.com", projectId:"study-os-c5cdc", storageBucket:"study-os-c5cdc.firebasestorage.app", messagingSenderId:"939203753800", appId:"1:939203753800:web:980b86cf586d1591ca657d" });
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+const googleProvider = new GoogleAuthProvider();
+
+let currentUser = null;
+let isGuest = false;
+let state = { subjects:[], tasks:[], exams:[], sessions:[], notes:[] };
+let activeNoteId = null;
+let taskFilter = 'all';
+let unsubListeners = [];
+let noteDebounce = null;
+let syncTimer = null;
+
+const GUEST_KEY = 'cognify_guest_state';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const getSubject = id => state.subjects.find(s=>s.id===id);
+const daysFromNow = d => { const dt=new Date(); dt.setDate(dt.getDate()+d); return dt.toISOString().split('T')[0]; };
+const formatDate = str => { if(!str) return '—'; return new Date(str+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}); };
+const daysUntil = str => { const now=new Date(); now.setHours(0,0,0,0); return Math.round((new Date(str+'T00:00:00')-now)/86400000); };
+const formatDur = m => m<60?`${m}m`:`${Math.floor(m/60)}h ${m%60}m`;
+const timeAgo = iso => { const d=Date.now()-new Date(iso).getTime(); if(d<60000) return 'just now'; if(d<3600000) return `${Math.floor(d/60000)}m ago`; if(d<86400000) return `${Math.floor(d/3600000)}h ago`; return `${Math.floor(d/86400000)}d ago`; };
+
+/* ── GUEST localStorage persistence ── */
+function guestLoad() {
+  try {
+    const raw = localStorage.getItem(GUEST_KEY);
+    if (raw) { const s = JSON.parse(raw); Object.assign(state, s); }
+    else { guestSeedDefaults(); }
+  } catch(e) { guestSeedDefaults(); }
+}
+function guestSave() {
+  try { localStorage.setItem(GUEST_KEY, JSON.stringify(state)); } catch(e){}
+  showSync(false);
+}
+function guestSeedDefaults() {
+  state.subjects = [
+    {id:'sub1',name:'Mathematics',color:'#7c6af7',icon:'📐',order:0},
+    {id:'sub2',name:'Physics',color:'#6af7c4',icon:'🔬',order:1},
+    {id:'sub3',name:'Literature',color:'#f7a26a',icon:'📖',order:2},
+  ];
+  state.tasks = [
+    {id:'task1',name:'Chapter 5 Problems',subjectId:'sub1',due:daysFromNow(2),priority:'high',done:false,createdAt:new Date().toISOString()},
+    {id:'task2',name:'Lab Report Write-up',subjectId:'sub2',due:daysFromNow(4),priority:'med',done:false,createdAt:new Date().toISOString()},
+  ];
+  state.exams = [{id:'exam1',name:'Calculus Midterm',subjectId:'sub1',startDate:daysFromNow(12),date:daysFromNow(14),createdAt:new Date().toISOString()}];
+  state.notes = [{id:'note1',title:'Welcome to Cognify!',tag:'note',subjectId:null,body:'Welcome to Cognify! 🎯\n\nYou\'re in Guest mode — your data is saved in this browser.\n\nCreate an account anytime to sync across devices.\n\nHappy studying!',updatedAt:new Date().toISOString()}];
+  state.sessions = [];
+  guestSave();
+}
+
+/* ── Guest save/remove (sync wrappers) ── */
+async function saveDoc(col, id, data) {
+  showSync(true);
+  if (isGuest) {
+    const idx = state[col].findIndex(x=>x.id===id);
+    const merged = idx>=0 ? {...state[col][idx],...data} : {...data, id};
+    if(idx>=0) state[col][idx]=merged; else state[col].push(merged);
+    guestSave(); renderAll(); return;
+  }
+  await setDoc(doc(db,'users',currentUser.uid,col,id), data, {merge:true});
+  showSync(false);
+}
+async function removeDoc(col, id) {
+  showSync(true);
+  if (isGuest) {
+    state[col] = state[col].filter(x=>x.id!==id);
+    guestSave(); renderAll(); return;
+  }
+  await deleteDoc(doc(db,'users',currentUser.uid,col,id));
+  showSync(false);
+}
+function userCol(col) { return collection(db,'users',currentUser.uid,col); }
+
+function showSync(saving=false) {
+  const b=document.getElementById('syncBadge'), d=document.getElementById('syncDot'), t=document.getElementById('syncText');
+  d.className='sync-dot'+(saving?' saving':'');
+  t.textContent=saving?'saving...':(isGuest?'saved locally ✓':'saved ✓');
+  b.classList.add('show'); clearTimeout(syncTimer);
+  if(!saving) syncTimer=setTimeout(()=>b.classList.remove('show'),2000);
+}
+
+async function seedDefaultData(userId) {
+  await Promise.all([
+    setDoc(doc(db,'users',userId,'meta','info'),{createdAt:new Date().toISOString()}),
+    setDoc(doc(db,'users',userId,'subjects','sub1'),{id:'sub1',name:'Mathematics',color:'#7c6af7',icon:'📐',order:0}),
+    setDoc(doc(db,'users',userId,'subjects','sub2'),{id:'sub2',name:'Physics',color:'#6af7c4',icon:'🔬',order:1}),
+    setDoc(doc(db,'users',userId,'subjects','sub3'),{id:'sub3',name:'Literature',color:'#f7a26a',icon:'📖',order:2}),
+    setDoc(doc(db,'users',userId,'tasks','task1'),{id:'task1',name:'Chapter 5 Problems',subjectId:'sub1',due:daysFromNow(2),priority:'high',done:false,createdAt:new Date().toISOString()}),
+    setDoc(doc(db,'users',userId,'tasks','task2'),{id:'task2',name:'Lab Report Write-up',subjectId:'sub2',due:daysFromNow(4),priority:'med',done:false,createdAt:new Date().toISOString()}),
+    setDoc(doc(db,'users',userId,'exams','exam1'),{id:'exam1',name:'Calculus Midterm',subjectId:'sub1',startDate:daysFromNow(12),date:daysFromNow(14),createdAt:new Date().toISOString()}),
+    setDoc(doc(db,'users',userId,'notes','note1'),{id:'note1',title:'Welcome to Cognify!',tag:'note',subjectId:null,body:'Welcome to Cognify — your personal study workspace! 🎯\n\nAll your data is saved to the cloud automatically. ☁️\n\nUse Brain Dump to capture ideas, journal entries, and lecture notes.\n\nHappy studying!',updatedAt:new Date().toISOString()}),
+  ]);
+}
+
+function listenToData(userId) {
+  unsubListeners.forEach(u=>u()); unsubListeners=[];
+  ['subjects','tasks','exams','sessions','notes'].forEach(col=>{
+    const unsub=onSnapshot(query(userCol(col)), snap=>{
+      state[col]=snap.docs.map(d=>d.data());
+      if(col==='tasks') state.tasks.sort((a,b)=>((a.createdAt||'')>(b.createdAt||''))?-1:1);
+      if(col==='exams') state.exams.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+      if(col==='sessions') state.sessions.sort((a,b)=>((a.date||'')>(b.date||''))?-1:1);
+      if(col==='notes') state.notes.sort((a,b)=>((a.updatedAt||'')>(b.updatedAt||''))?-1:1);
+      if(col==='subjects') state.subjects.sort((a,b)=>(a.order||0)-(b.order||0));
+      renderAll();
+    });
+    unsubListeners.push(unsub);
+  });
+}
+
+/* ── Auth tab + error helpers ── */
+window.switchAuthTab = tab => {
+  document.getElementById('authFormLogin').style.display=tab==='login'?'block':'none';
+  document.getElementById('authFormRegister').style.display=tab==='register'?'block':'none';
+  document.getElementById('authTabLogin').classList.toggle('active',tab==='login');
+  document.getElementById('authTabRegister').classList.toggle('active',tab==='register');
+  document.getElementById('authError').textContent='';
+  document.getElementById('domainWarn').style.display='none';
+};
+const setAuthErr = msg => document.getElementById('authError').textContent=msg;
+const setAuthLoading = (id,on) => { const b=document.getElementById(id); b.disabled=on; b.textContent=on?'Please wait...':(id==='loginBtn'?'Sign In →':'Create Account →'); };
+
+function showDomainWarn() {
+  const el=document.getElementById('domainWarn'), d=document.getElementById('currentDomain');
+  if(d) d.textContent=location.hostname;
+  if(el) el.style.display='block';
+}
+
+const friendlyErr = (code, raw='') => {
+  if(code==='auth/unauthorized-domain'||code==='auth/invalid-api-key') { showDomainWarn(); return 'Domain not authorized — see instructions below, or use Guest mode.'; }
+  const map = {
+    'auth/invalid-email':'Invalid email address.',
+    'auth/user-not-found':'No account found with that email.',
+    'auth/wrong-password':'Incorrect password.',
+    'auth/email-already-in-use':'This email is already registered.',
+    'auth/weak-password':'Password must be at least 6 characters.',
+    'auth/popup-closed-by-user':'Sign-in popup was closed. Try again.',
+    'auth/popup-blocked':'Popup was blocked — please allow popups for this site.',
+    'auth/invalid-credential':'Incorrect email or password.',
+    'auth/network-request-failed':'Network error — check your connection.',
+    'auth/too-many-requests':'Too many attempts. Wait a moment and try again.',
+    'auth/operation-not-allowed':'This sign-in method is not enabled in Firebase Console.',
+    'auth/missing-password':'Please enter a password.',
+  };
+  return map[code] || `Error: ${code||raw}`;
+};
+
+/* ── Firebase auth handlers ── */
+window.handleLogin = async () => {
+  const email=document.getElementById('loginEmail').value.trim(), pass=document.getElementById('loginPassword').value;
+  if(!email||!pass){setAuthErr('Please fill in all fields.');return;}
+  setAuthErr(''); setAuthLoading('loginBtn',true);
+  try { await signInWithEmailAndPassword(auth,email,pass); }
+  catch(e) { console.error('Login error:',e); setAuthErr(friendlyErr(e.code,e.message)); setAuthLoading('loginBtn',false); }
+};
+window.handleRegister = async () => {
+  const name=document.getElementById('regName').value.trim(), email=document.getElementById('regEmail').value.trim(), pass=document.getElementById('regPassword').value;
+  if(!name||!email||!pass){setAuthErr('Please fill in all fields.');return;}
+  setAuthErr(''); setAuthLoading('registerBtn',true);
+  try { const cred=await createUserWithEmailAndPassword(auth,email,pass); await updateProfile(cred.user,{displayName:name}); await seedDefaultData(cred.user.uid); }
+  catch(e) { console.error('Register error:',e); setAuthErr(friendlyErr(e.code,e.message)); setAuthLoading('registerBtn',false); }
+};
+window.handleGoogleLogin = async () => {
+  setAuthErr('');
+  try { const result=await signInWithPopup(auth,googleProvider); const snap=await getDoc(doc(db,'users',result.user.uid,'meta','info')); if(!snap.exists()) await seedDefaultData(result.user.uid); }
+  catch(e) { console.error('Google login error:',e); setAuthErr(friendlyErr(e.code,e.message)); }
+};
+
+/* ── Guest mode ── */
+window.handleGuestLogin = () => {
+  isGuest = true;
+  guestLoad();
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('mainApp').style.display='grid';
+  renderUserPill(null);
+  startClock();
+  renderAll();
+};
+
+window.handleSignOut = async () => {
+  unsubListeners.forEach(u=>u()); unsubListeners=[];
+  if (isGuest) {
+    isGuest=false; state={subjects:[],tasks:[],exams:[],sessions:[],notes:[]};
+    document.getElementById('mainApp').style.display='none';
+    document.getElementById('authScreen').style.display='flex';
+    return;
+  }
+  await signOut(auth);
+};
+
+onAuthStateChanged(auth, user=>{
+  if(isGuest) return; // guest already handled
+  document.getElementById('loadingScreen').style.display='none';
+  if(user){
+    currentUser=user;
+    document.getElementById('authScreen').style.display='none';
+    document.getElementById('mainApp').style.display='grid';
+    renderUserPill(user); listenToData(user.uid); startClock();
+  } else {
+    currentUser=null;
+    document.getElementById('authScreen').style.display='flex';
+    document.getElementById('mainApp').style.display='none';
+  }
+});
+
+function renderUserPill(user) {
+  const isG = isGuest || !user;
+  const init = isG ? '👤' : (user.displayName||user.email||'?')[0].toUpperCase();
+  const name = isG ? 'Guest' : (user.displayName||user.email.split('@')[0]);
+  const sub  = isG ? 'Local mode — data stays in browser' : (user.email||'');
+  const badge= isG ? `<span class="guest-badge">guest</span>` : '';
+  document.getElementById('userPill').innerHTML=`<div class="user-pill"><div class="user-avatar" style="${isG?'background:var(--accent3);color:#000;font-size:16px;':''}">${init}</div><div style="flex:1;min-width:0;"><div class="user-name">${name}${badge}</div><div class="user-email">${sub}</div></div><button class="signout-btn" onclick="handleSignOut()">${isG?'Exit guest':'Sign out'}</button></div>`;
+}
+
+function startClock(){ const tick=()=>{ const now=new Date(); const cl=document.getElementById('clock'),cd=document.getElementById('clockDate'); if(cl) cl.textContent=now.toLocaleTimeString('en-US',{hour12:false}); if(cd) cd.textContent=now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }; tick(); setInterval(tick,1000); }
+
+window.switchTab = name=>{ document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active')); document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active')); document.getElementById('tab-'+name).classList.add('active'); document.querySelectorAll('.nav-item')[['dashboard','tasks','exams','subjects','sessions','notes'].indexOf(name)]?.classList.add('active'); renderAll(); if(name==='notes'&&!activeNoteId&&state.notes.length) openNote(state.notes[0].id); };
+
+window.openModal = id=>{ if(id==='taskModal'){openTaskModal();return;} if(id==='examModal'){openExamModal();return;} populateSubjectSelects(); document.getElementById(id).classList.add('open'); };
+window.closeModal = id=>document.getElementById(id).classList.remove('open');
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+function populateSubjectSelects(){
+  ['taskSubject','examSubject'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=state.subjects.map(s=>`<option value="${s.id}">${s.icon} ${s.name}</option>`).join(''); });
+  const opts=`<option value="">— Select Subject —</option>`+state.subjects.map(s=>`<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+  ['timerSubjectSelect','swSubjectSelect','customSubjectSelect'].forEach(id=>{ const el=document.getElementById(id); if(!el) return; const v=el.value; el.innerHTML=opts; el.value=v; });
+  const ns=document.getElementById('noteSubjectSelect'); if(ns){ const v=ns.value; ns.innerHTML=`<option value="">No Subject</option>`+state.subjects.map(s=>`<option value="${s.id}">${s.icon} ${s.name}</option>`).join(''); ns.value=v; }
+}
+
+window.openTaskModal = (task=null)=>{ populateSubjectSelects(); document.getElementById('taskEditId').value=task?task.id:''; document.getElementById('taskModalTitle').textContent=task?'✏️ Edit Task':'+ New Task'; document.getElementById('taskModalBtn').textContent=task?'Save Changes':'Add Task'; document.getElementById('taskName').value=task?task.name:''; document.getElementById('taskDue').value=task?(task.due||''):''; document.getElementById('taskPriority').value=task?(task.priority||'med'):'med'; setTimeout(()=>{ document.getElementById('taskSubject').value=task?(task.subjectId||''):''; },50); document.getElementById('taskModal').classList.add('open'); };
+window.openExamModal = (exam=null)=>{ populateSubjectSelects(); document.getElementById('examEditId').value=exam?exam.id:''; document.getElementById('examModalTitle').textContent=exam?'✏️ Edit Exam':'+ New Exam / Deadline'; document.getElementById('examModalBtn').textContent=exam?'Save Changes':'Add Exam'; document.getElementById('examName').value=exam?exam.name:''; document.getElementById('examStartDate').value=exam?(exam.startDate||''):''; document.getElementById('examEndDate').value=exam?(exam.date||''):''; setTimeout(()=>{ document.getElementById('examSubject').value=exam?(exam.subjectId||''):''; },50); document.getElementById('examModal').classList.add('open'); };
+window.addTask = ()=>openTaskModal();
+window.addExam = ()=>openExamModal();
+
+window.saveTask = async()=>{ const name=document.getElementById('taskName').value.trim(); const subjectId=document.getElementById('taskSubject').value; const due=document.getElementById('taskDue').value; const priority=document.getElementById('taskPriority').value; const editId=document.getElementById('taskEditId').value; if(!name) return; if(editId){ const ex=state.tasks.find(t=>t.id===editId); await saveDoc('tasks',editId,{name,subjectId:subjectId||null,due,priority,done:ex?.done||false}); } else { const id='task_'+uid(); await saveDoc('tasks',id,{id,name,subjectId:subjectId||null,due,priority,done:false,createdAt:new Date().toISOString()}); } document.getElementById('taskName').value=''; closeModal('taskModal'); };
+window.saveExam = async()=>{ const name=document.getElementById('examName').value.trim(); const subjectId=document.getElementById('examSubject').value; const startDate=document.getElementById('examStartDate').value; const endDate=document.getElementById('examEndDate').value; const editId=document.getElementById('examEditId').value; if(!name||!endDate){alert('Please enter a name and end date.');return;} if(startDate&&endDate&&startDate>endDate){alert('Start date cannot be after end date.');return;} if(editId){ await saveDoc('exams',editId,{name,subjectId:subjectId||null,startDate:startDate||null,date:endDate}); } else { const id='exam_'+uid(); await saveDoc('exams',id,{id,name,subjectId:subjectId||null,startDate:startDate||null,date:endDate,createdAt:new Date().toISOString()}); } document.getElementById('examName').value=''; document.getElementById('examStartDate').value=''; document.getElementById('examEndDate').value=''; closeModal('examModal'); };
+window.addSubject = async()=>{ const name=document.getElementById('subjectName').value.trim(); const color=document.getElementById('subjectColor').value; const icon=document.getElementById('subjectIcon').value; if(!name) return; const id='sub_'+uid(); await saveDoc('subjects',id,{id,name,color,icon,order:state.subjects.length}); document.getElementById('subjectName').value=''; closeModal('subjectModal'); };
+window.toggleTask = async id=>{ const t=state.tasks.find(t=>t.id===id); if(t) await saveDoc('tasks',id,{done:!t.done}); };
+window.deleteTask = async id=>removeDoc('tasks',id);
+window.deleteExam = async id=>removeDoc('exams',id);
+window.deleteSubject = async id=>removeDoc('subjects',id);
+
+let timerInterval=null,timerRunning=false,timerSeconds=25*60,timerTotal=25*60;
+window.setTimer = mins=>{ if(timerRunning){clearInterval(timerInterval);timerInterval=null;timerRunning=false;} timerSeconds=mins*60;timerTotal=mins*60; const b=document.getElementById('timerPlayBtn');if(b)b.textContent='▶'; renderTimerDisplay();updateTimerElapsed(); };
+window.toggleTimer = ()=>{ if(timerRunning){clearInterval(timerInterval);timerInterval=null;timerRunning=false;document.getElementById('timerPlayBtn').textContent='▶';updateTimerElapsed();}else{if(timerSeconds<=0)return;timerRunning=true;document.getElementById('timerPlayBtn').textContent='⏸';timerInterval=setInterval(()=>{timerSeconds--;renderTimerDisplay();updateTimerElapsed();if(timerSeconds<=0){clearInterval(timerInterval);timerInterval=null;timerRunning=false;document.getElementById('timerPlayBtn').textContent='▶';logCountdownSession();alert('⏰ Session complete! Great work!');}},1000);} };
+window.resetTimer = ()=>{ clearInterval(timerInterval);timerInterval=null;timerRunning=false;timerSeconds=timerTotal; const b=document.getElementById('timerPlayBtn');if(b)b.textContent='▶'; renderTimerDisplay();updateTimerElapsed(); };
+const renderTimerDisplay = ()=>{ const el=document.getElementById('timerDisplay');if(!el)return; el.textContent=`${Math.floor(timerSeconds/60).toString().padStart(2,'0')}:${(timerSeconds%60).toString().padStart(2,'0')}`; };
+const updateTimerElapsed = ()=>{ const el=document.getElementById('timerElapsedLabel');if(!el)return; const e=Math.round((timerTotal-timerSeconds)/60); el.textContent=e>0?`${e}m elapsed — hit ✓ to log`:''; };
+window.logCountdownSession = async()=>{ const subId=document.getElementById('timerSubjectSelect')?.value||null; const elapsed=Math.round((timerTotal-timerSeconds)/60); if(elapsed<1){alert('No time elapsed yet!');return;} const id='session_'+uid(); await saveDoc('sessions',id,{id,subjectId:subId||null,duration:elapsed,date:new Date().toISOString()}); window.resetTimer(); };
+
+let swInterval=null,swRunning=false,swElapsedMs=0,swStartedAt=null;
+window.toggleStopwatch = ()=>{ if(swRunning){clearInterval(swInterval);swInterval=null;swElapsedMs+=Date.now()-swStartedAt;swRunning=false;document.getElementById('swPlayBtn').textContent='▶';}else{swStartedAt=Date.now();swRunning=true;document.getElementById('swPlayBtn').textContent='⏸';swInterval=setInterval(renderSwDisplay,1000);} };
+window.resetStopwatch = ()=>{ clearInterval(swInterval);swInterval=null;swRunning=false;swElapsedMs=0;swStartedAt=null; document.getElementById('swPlayBtn').textContent='▶'; document.getElementById('swDisplay').textContent='00:00:00'; document.getElementById('swLoggedLabel').textContent=''; };
+const renderSwDisplay = ()=>{ const el=document.getElementById('swDisplay');if(!el)return; const total=swRunning?swElapsedMs+(Date.now()-swStartedAt):swElapsedMs; const s=Math.floor(total/1000); el.textContent=`${Math.floor(s/3600).toString().padStart(2,'0')}:${Math.floor((s%3600)/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; };
+window.logStopwatchSession = async()=>{ if(swRunning){clearInterval(swInterval);swInterval=null;swElapsedMs+=Date.now()-swStartedAt;swRunning=false;} const totalMins=Math.round(swElapsedMs/60000); if(totalMins<1){alert('Need at least 1 minute!');return;} const subId=document.getElementById('swSubjectSelect')?.value||null; const id='session_'+uid(); await saveDoc('sessions',id,{id,subjectId:subId||null,duration:totalMins,date:new Date().toISOString()}); document.getElementById('swLoggedLabel').textContent=`✓ Logged ${formatDur(totalMins)}`; window.resetStopwatch(); };
+window.logCustomSession = async()=>{ const h=parseInt(document.getElementById('customHours')?.value)||0; const m=parseInt(document.getElementById('customMins')?.value)||0; const total=h*60+m; if(total<1){alert('Enter at least 1 minute.');return;} const subId=document.getElementById('customSubjectSelect')?.value||null; const id='session_'+uid(); await saveDoc('sessions',id,{id,subjectId:subId||null,duration:total,date:new Date().toISOString()}); document.getElementById('customHours').value=0; document.getElementById('customMins').value=30; alert(`✓ Logged ${formatDur(total)}!`); };
+window.switchTimerMode = mode=>{ document.getElementById('panelTimer').style.display=mode==='timer'?'block':'none'; document.getElementById('panelStopwatch').style.display=mode==='stopwatch'?'block':'none'; document.getElementById('panelCustom').style.display=mode==='custom'?'block':'none'; ['timer','stopwatch','custom'].forEach(m=>document.getElementById('modeTab'+m.charAt(0).toUpperCase()+m.slice(1)).classList.toggle('active',m===mode)); populateSubjectSelects(); };
+
+const TAG_META={note:{label:'📝 Note',color:'#7c6af7'},braindump:{label:'🧠 Brain Dump',color:'#f76a6a'},journal:{label:'📔 Journal',color:'#f7a26a'},idea:{label:'💡 Idea',color:'#f7e26a'},summary:{label:'📋 Summary',color:'#6af7c4'}};
+window.newNote = ()=>{ const id='note_'+uid(); const note={id,title:'',tag:'braindump',subjectId:null,body:'',updatedAt:new Date().toISOString()}; saveDoc('notes',id,note); activeNoteId=id; if(!document.getElementById('tab-notes').classList.contains('active')) switchTab('notes'); else{renderNotesList();openNoteEditor(note);} setTimeout(()=>document.getElementById('noteTitleInput')?.focus(),100); };
+window.openNote = id=>{ activeNoteId=id; const note=state.notes.find(n=>n.id===id); if(!note)return; renderNotesList(); openNoteEditor(note); };
+function openNoteEditor(note){ document.getElementById('noNoteSelected').style.display='none'; const ed=document.getElementById('noteEditor'); ed.style.display='flex'; document.getElementById('noteTitleInput').value=note.title||''; document.getElementById('noteTagSelect').value=note.tag||'note'; populateSubjectSelects(); const ss=document.getElementById('noteSubjectSelect'); if(ss) ss.value=note.subjectId||''; document.getElementById('noteBodyInput').value=note.body||''; updateWordCount(); document.getElementById('noteSavedAt').textContent='saved '+timeAgo(note.updatedAt); }
+window.saveCurrentNote = ()=>{ if(!activeNoteId) return; clearTimeout(noteDebounce); noteDebounce=setTimeout(async()=>{ const data={title:document.getElementById('noteTitleInput').value,tag:document.getElementById('noteTagSelect').value,subjectId:document.getElementById('noteSubjectSelect').value||null,body:document.getElementById('noteBodyInput').value,updatedAt:new Date().toISOString()}; await saveDoc('notes',activeNoteId,data); document.getElementById('noteSavedAt').textContent='saved just now'; },800); };
+window.deleteCurrentNote = async()=>{ if(!activeNoteId)return; await removeDoc('notes',activeNoteId); activeNoteId=null; document.getElementById('noNoteSelected').style.display='flex'; document.getElementById('noteEditor').style.display='none'; };
+window.updateWordCount = ()=>{ const text=document.getElementById('noteBodyInput')?.value.trim()||''; const words=text?text.split(/\s+/).length:0; const el=document.getElementById('wordCount'); if(el) el.textContent=`${words} word${words!==1?'s':''}`; };
+function renderNotesList(){ const el=document.getElementById('notesList'); if(!el)return; const cnt=document.getElementById('noteCount'); if(cnt) cnt.textContent=state.notes.length; if(!state.notes.length){el.innerHTML=`<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px;font-family:var(--font-mono);">No notes yet.</div>`;return;} el.innerHTML=state.notes.map(n=>{ const tm=TAG_META[n.tag]||TAG_META.note; const subj=getSubject(n.subjectId); const preview=(n.body||'').replace(/\n/g,' ').slice(0,60)||'Empty note...'; return `<div class="note-list-item ${n.id===activeNoteId?'active':''}" onclick="openNote('${n.id}')"><div class="note-list-title">${n.title||'Untitled'}</div><div class="note-list-meta"><span class="note-list-tag" style="background:${tm.color}22;color:${tm.color}">${tm.label}</span>${subj?`<span style="color:${subj.color};font-size:9px;">${subj.icon}</span>`:''}<span>${timeAgo(n.updatedAt)}</span></div><div class="note-list-preview">${preview}</div></div>`; }).join(''); }
+
+window.toggleTheme = ()=>{ const l=document.body.classList.toggle('light'); document.getElementById('themeLabel').textContent=l?'☀️ LIGHT':'🌙 DARK'; };
+window.filterTasks = (f,el)=>{ taskFilter=f; document.querySelectorAll('#taskTabs .tab').forEach(t=>t.classList.remove('active')); el.classList.add('active'); renderAllTasks(); };
+
+function renderAll(){ populateSubjectSelects(); renderSidebar(); renderStats(); renderDashTasks(); renderDashExams(); renderSubjectProgress(); renderAllTasks(); renderExamsList(); renderSubjectsGrid(); renderSessionLog(); renderTimeBySubject(); renderNotesList(); }
+function renderSidebar(){ const el=document.getElementById('sidebarSubjects');if(!el)return; el.innerHTML=state.subjects.map(s=>`<div class="subject-chip"><div class="subject-dot" style="background:${s.color}"></div>${s.icon} ${s.name}</div>`).join(''); }
+function renderStats(){ const total=state.tasks.length,done=state.tasks.filter(t=>t.done).length,pending=state.tasks.filter(t=>!t.done).length; const totalMins=state.sessions.reduce((a,b)=>a+b.duration,0); const upcoming=state.exams.filter(e=>daysUntil(e.date)>=0).length; const el=document.getElementById('statsRow');if(!el)return; el.innerHTML=`<div class="stat-card" style="--card-color:var(--accent)"><div class="stat-label">Total Tasks</div><div class="stat-value">${total}</div><div class="stat-sub">${done} completed</div></div><div class="stat-card" style="--card-color:var(--danger)"><div class="stat-label">Pending</div><div class="stat-value">${pending}</div><div class="stat-sub">${state.tasks.filter(t=>!t.done&&daysUntil(t.due)<=2).length} urgent</div></div><div class="stat-card" style="--card-color:var(--accent3)"><div class="stat-label">Study Time</div><div class="stat-value">${formatDur(totalMins)}</div><div class="stat-sub">${state.sessions.length} sessions</div></div><div class="stat-card" style="--card-color:var(--accent2)"><div class="stat-label">Exams Ahead</div><div class="stat-value">${upcoming}</div><div class="stat-sub">${state.subjects.length} subjects</div></div>`; const dg=document.getElementById('dashGreeting');if(dg) dg.textContent=`// ${done}/${total} tasks done · ${formatDur(totalMins)} logged`; }
+function renderTaskItem(t,del=false){ const subj=getSubject(t.subjectId); const days=daysUntil(t.due); const pClass={high:'p-high',med:'p-med',low:'p-low'}[t.priority]||'p-med'; return `<div class="task-item ${t.done?'done':''}"><div class="priority ${pClass}"></div><div class="task-check ${t.done?'checked':''}" onclick="toggleTask('${t.id}')"></div><div class="task-name">${t.name}</div><div class="task-meta">${subj?`<span class="task-subject" style="background:${subj.color}22;color:${subj.color}">${subj.icon} ${subj.name}</span>`:''} ${t.due?`<span class="task-due ${days<=2&&!t.done?'urgent':''}">${days===0?'Today':days===1?'Tomorrow':days<0?'Overdue':formatDate(t.due)}</span>`:''} ${del?`<button class="btn-edit-icon" onclick="openTaskModal(state.tasks.find(t=>t.id==='${t.id}'))" title="Edit">✏️</button><button class="btn btn-danger" onclick="deleteTask('${t.id}')">✕</button>`:''}</div></div>`; }
+function renderExamItem(e){ const subj=getSubject(e.subjectId); const days=daysUntil(e.date); const urgency=days<=3?'var(--danger)':days<=7?'var(--accent2)':'var(--accent3)'; const pct=Math.max(0,Math.min(100,100-(days/30)*100)); const dateRange=e.startDate?`📅 ${formatDate(e.startDate)} → ${formatDate(e.date)}`:`📅 ${formatDate(e.date)}`; const spanDays=e.startDate?Math.round((new Date(e.date+'T00:00:00')-new Date(e.startDate+'T00:00:00'))/86400000):null; return `<div class="exam-item"><div class="exam-top"><div><div class="exam-name">${e.name}</div>${subj?`<div class="exam-subject-tag">${subj.icon} ${subj.name}</div>`:''}</div><div style="display:flex;align-items:center;gap:8px;"><span class="exam-countdown" style="background:${urgency}22;color:${urgency}">${days<0?'PAST':days===0?'TODAY':`${days}d left`}</span><button class="btn-edit-icon" onclick="openExamModal(state.exams.find(e=>e.id==='${e.id}'))" title="Edit">✏️</button><button class="btn btn-danger" onclick="deleteExam('${e.id}')">✕</button></div></div><div class="exam-date">${dateRange}${spanDays?` <span style="font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-left:6px;">(${spanDays} day${spanDays!==1?'s':''})</span>`:''}</div><div class="days-bar"><div class="days-fill" style="width:${pct}%;background:${urgency}"></div></div></div>`; }
+function renderDashTasks(){ const el=document.getElementById('dashTasks');if(!el)return; const p=state.tasks.filter(t=>!t.done).slice(0,4); el.innerHTML=p.length?p.map(t=>renderTaskItem(t)).join(''):`<div class="empty-state"><div class="empty-state-icon">✅</div>All clear!</div>`; }
+function renderDashExams(){ const el=document.getElementById('dashExams');if(!el)return; const u=state.exams.filter(e=>daysUntil(e.date)>=0).slice(0,3); el.innerHTML=u.length?u.map(e=>renderExamItem(e)).join(''):`<div class="empty-state"><div class="empty-state-icon">📅</div>No upcoming exams.</div>`; }
+function renderSubjectProgress(){ const el=document.getElementById('subjectProgress');if(!el)return; if(!state.subjects.length){el.innerHTML='<div class="empty-state">No subjects yet.</div>';return;} el.innerHTML=state.subjects.map(s=>{ const total=state.tasks.filter(t=>t.subjectId===s.id).length; const done=state.tasks.filter(t=>t.subjectId===s.id&&t.done).length; const pct=total?Math.round((done/total)*100):0; return `<div class="progress-item"><div class="progress-header"><span>${s.icon} ${s.name}</span><span class="progress-pct">${pct}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${s.color}"></div></div></div>`; }).join(''); }
+function renderAllTasks(){ let tasks=state.tasks; if(taskFilter==='pending')tasks=tasks.filter(t=>!t.done); if(taskFilter==='done')tasks=tasks.filter(t=>t.done); const el=document.getElementById('allTasksList');if(!el)return; el.innerHTML=tasks.length?tasks.map(t=>renderTaskItem(t,true)).join(''):`<div class="empty-state"><div class="empty-state-icon">📝</div>No tasks here yet.</div>`; }
+function renderExamsList(){ const el=document.getElementById('examsList');if(!el)return; el.innerHTML=state.exams.length?state.exams.map(e=>renderExamItem(e)).join(''):`<div class="empty-state"><div class="empty-state-icon">📅</div>No exams added yet.</div>`; }
+function renderSubjectsGrid(){ const el=document.getElementById('subjectsGrid');if(!el)return; el.innerHTML=state.subjects.map(s=>{ const tasks=state.tasks.filter(t=>t.subjectId===s.id).length; const done=state.tasks.filter(t=>t.subjectId===s.id&&t.done).length; return `<div class="subject-card" style="--card-color:${s.color}"><button class="btn btn-danger subject-card-delete" onclick="event.stopPropagation();deleteSubject('${s.id}')">✕</button><div class="subject-card-icon">${s.icon}</div><div class="subject-card-name">${s.name}</div><div class="subject-card-tasks">${tasks} tasks · ${done} done</div><div class="days-bar" style="margin-top:10px"><div class="days-fill" style="width:${tasks?Math.round(done/tasks*100):0}%;background:${s.color}"></div></div></div>`; }).join('')+`<div class="subject-card" style="border-style:dashed;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--muted);" onclick="openModal('subjectModal')"><div style="font-size:24px">+</div><div style="font-size:12px;font-weight:700;">Add Subject</div></div>`; }
+function renderSessionLog(){ const el=document.getElementById('sessionLog');if(!el)return; if(!state.sessions.length){el.innerHTML=`<div class="empty-state"><div class="empty-state-icon">⏱</div>No sessions logged yet.</div>`;return;} el.innerHTML=state.sessions.slice(0,10).map(s=>{ const subj=getSubject(s.subjectId); const dt=new Date(s.date); return `<div class="session-item"><div class="session-info"><div class="session-subject-dot" style="background:${subj?.color||'var(--muted)'}"></div><div><div class="session-subj">${subj?`${subj.icon} ${subj.name}`:'Untracked'}</div><div class="session-time">${dt.toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${dt.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}</div></div></div><div class="session-dur">${formatDur(s.duration)}</div></div>`; }).join(''); }
+function renderTimeBySubject(){ const el=document.getElementById('timeBySubject');if(!el)return; const totalMins=state.sessions.reduce((a,b)=>a+b.duration,0); if(!totalMins){el.innerHTML=`<div class="empty-state"><div class="empty-state-icon">📊</div>Start a session to see stats.</div>`;return;} el.innerHTML=state.subjects.map(s=>{ const mins=state.sessions.filter(ss=>ss.subjectId===s.id).reduce((a,b)=>a+b.duration,0); if(!mins)return''; return `<div class="progress-item"><div class="progress-header"><span>${s.icon} ${s.name}</span><span class="progress-pct">${formatDur(mins)}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round((mins/totalMins)*100)}%;background:${s.color}"></div></div></div>`; }).join('')||`<div class="empty-state">No tracked sessions per subject.</div>`; }
+</script>
+</body>
+</html>
